@@ -81,7 +81,8 @@ function png(k,slot){
  }else if(found.length){
   found.slice(0,3).forEach((x,i)=>body+=label(54+i*27,x.room+' '+x.teacher,16))
  }else{
-  body+=label(74,data?'Нет записи':slot.offline?'Нет связи':'Загрузка',23)+label(99,data?(data.groups.includes(k.group)?'на эту пару':'для группы'):'Google Диск',15,color)
+  if(data&&!data.groups.includes(k.group))body+=label(91,'-',54)
+  else body+=label(74,data?'Нет записи':slot.offline?'Нет связи':'Загрузка',23)+label(99,data?'на эту пару':'Google Диск',15,color)
  }
  body+=label(138,(slot.offline&&data?'КЭШ · ':'')+(data?.date||'Расписание'),14,slot.offline?color:'#BFCDE2')
  return new Resvg('<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144"><rect width="144" height="144" rx="17" fill="#000000"/><rect width="144" height="30" rx="9" fill="#000000"/>'+body+'</svg>').render().asPng()
