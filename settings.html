@@ -1,0 +1,33 @@
+﻿<!doctype html><html lang="ru"><meta charset="utf-8">
+<style>
+body{background:#000000;color:#eee;font:13px "Segoe UI";margin:10px}label{display:grid;grid-template-columns:78px 1fr;align-items:center;margin-bottom:8px}select,input,button{box-sizing:border-box;width:100%;padding:6px;border:1px solid #525252;border-radius:5px;background:#363636;color:white;font:inherit}button{background:#225459;cursor:pointer}p{line-height:1.55;white-space:pre-line;color:#c6d6df}
+</style>
+<label>Корпус<select id="site"><option value="0">Основной</option><option value="1">Второй корпус</option></select></label>
+<label>Группа<input list="list" id="group" value="ИС-21" maxlength="24"><datalist id="list"></datalist></label>
+<label>Пара<select id="n"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
+<button id="reload">Обновить сейчас</button><p id="status">Последнее расписание · проверка каждые 5 минут</p>
+<script>
+const el=id=>document.getElementById(id)
+function connectElgatoStreamDeckSocket(port,uuid,event,info,raw){
+ const a=typeof raw==='string'?JSON.parse(raw):raw
+ const ws=new WebSocket('ws://127.0.0.1:'+port)
+ const send=(event,payload)=>ws.send(JSON.stringify({event,context:uuid,action:a.action,payload}))
+ function fill(s){for(const id of ['site','group','n'])if(s?.[id]!=null)el(id).value=s[id]}
+ fill(a.payload?.settings)
+ ws.onopen=()=>{ws.send(JSON.stringify({uuid,event}));send('getSettings',{});send('sendToPlugin',{})}
+ ws.onmessage=e=>{
+  const m=JSON.parse(e.data),p=m.payload
+  if(m.event==='didReceiveSettings')fill(p.settings)
+  if(m.event!=='sendToPropertyInspector'||String(p.site)!==el('site').value)return
+  const list=el('list');list.innerHTML=''
+  for(const g of p.groups)list.appendChild(new Option(g,g))
+  el('status').textContent=(p.offline?'Нет связи · сохранённые данные\n':'')+(p.date||'Расписание ещё не получено')+'\n'+(p.entries?.map(r=>'Каб. '+r.room+' · '+r.teacher).join('\n')||(p.date?'Запись не найдена':''))+(p.checked?'\nПроверка в '+new Date(p.checked).toLocaleTimeString('ru')+' · каждые 5 мин':'')
+ }
+ for(const id of ['site','group','n'])el(id).onchange=()=>{
+  el('group').value=el('group').value.trim().toUpperCase()||'ИС-21'
+  send('setSettings',{site:el('site').value,group:el('group').value,n:el('n').value})
+ }
+ el('reload').onclick=()=>{el('status').textContent='Проверяю папку…';send('sendToPlugin',{refresh:true})}
+}
+window.connectSocket=connectElgatoStreamDeckSocket
+</script></html>
